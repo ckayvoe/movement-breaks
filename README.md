@@ -1,7 +1,10 @@
-# Movement Breaks
+# Elvinsoft Health Movement Tracker
 
-A tiny Android app that taps you on the shoulder every hour, inside a window you
+An Android app that taps you on the shoulder every hour, inside a window you
 choose, and tells you to stand up and move. Built for a Samsung Galaxy A25.
+
+Material 3 interface with Material You dynamic colour, Elvinsoft Technologies
+branding, and a two-thumb slider for the active-hours window.
 
 - One exact alarm pending at a time; each firing arms the next hour.
 - Re-arms itself after reboot, app update, clock change and app launch, so a
@@ -84,7 +87,7 @@ not fire. After installing, open the app and:
 2. Tap **Allow in background (battery)** and choose *Allow*.
 3. Tap **Alarm & reminder permission** and make sure alarms are permitted.
 4. Then, outside the app: **Settings -> Battery -> Background usage limits** and
-   confirm *Movement Breaks* is **not** listed under *Sleeping apps* or
+   confirm *Elvinsoft Health Movement Tracker* is **not** listed under *Sleeping apps* or
    *Deep sleeping apps*. Add it to *Never sleeping apps* if that list exists.
 
 The app's own screen shows a warning for each of these that is still outstanding,
@@ -107,3 +110,11 @@ different key.
       Notifier.java       notification channel and the notification itself
       Moves.java          the pool of movement prompts
       Prefs.java          SharedPreferences wrapper
+
+## Naming
+
+The launcher name is **Elvinsoft Health Movement Tracker**. The Android
+`applicationId` stays `com.movementbreaks`, and the git repository is still
+`movement-breaks`: changing the application id would make Android treat the app
+as a different one, so the new version could not update an installed copy in
+place. The id is never shown to the user.
