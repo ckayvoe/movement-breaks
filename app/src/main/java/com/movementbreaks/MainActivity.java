@@ -40,6 +40,8 @@ public class MainActivity extends AppCompatActivity {
     private View rowNotifications;
     private View rowExact;
     private View rowBattery;
+    private View rowDnd;
+    private com.google.android.material.button.MaterialButton testButton;
 
     /** Set while code updates a control, so listeners do not treat it as user input. */
     private boolean binding;
@@ -65,6 +67,8 @@ public class MainActivity extends AppCompatActivity {
         rowNotifications = findViewById(R.id.row_notifications);
         rowExact = findViewById(R.id.row_exact);
         rowBattery = findViewById(R.id.row_battery);
+        rowDnd = findViewById(R.id.row_dnd);
+        testButton = findViewById(R.id.button_test);
 
         hoursSlider.setLabelFormatter(value -> hourLabel((int) value));
         hoursSlider.addOnChangeListener((slider, value, fromUser) -> {
@@ -98,7 +102,6 @@ public class MainActivity extends AppCompatActivity {
                 return;
             }
             Prefs.setVibrate(this, checked);
-            Notifier.rebuildChannel(this);
             refresh();
         });
 
@@ -106,13 +109,12 @@ public class MainActivity extends AppCompatActivity {
             if (binding) {
                 return;
             }
-            Prefs.setUseAlarmStream(this, checked);
-            Notifier.rebuildChannel(this);
+            Prefs.setOverrideSilent(this, checked);
             refresh();
         });
 
         findViewById(R.id.row_ringtone).setOnClickListener(v -> pickRingtone());
-        findViewById(R.id.button_test).setOnClickListener(v -> Notifier.showBreak(this));
+        testButton.setOnClickListener(v -> toggleTest());
         findViewById(R.id.button_channel_settings).setOnClickListener(v -> openChannelSettings());
 
         ((MaterialButton) findViewById(R.id.button_fix_notifications))
@@ -121,6 +123,8 @@ public class MainActivity extends AppCompatActivity {
                 .setOnClickListener(v -> openExactAlarmSettings());
         ((MaterialButton) findViewById(R.id.button_fix_battery))
                 .setOnClickListener(v -> requestIgnoreBatteryOptimizations());
+        ((MaterialButton) findViewById(R.id.button_fix_dnd))
+                .setOnClickListener(v -> openDndAccessSettings());
 
         requestNotificationPermissionIfNeeded();
         Scheduler.schedule(this);
@@ -129,6 +133,8 @@ public class MainActivity extends AppCompatActivity {
     @Override
     protected void onResume() {
         super.onResume();
+        // Picks up Do Not Disturb access granted while we were away.
+        Notifier.ensureChannel(this);
         refresh();
     }
 
@@ -144,7 +150,7 @@ public class MainActivity extends AppCompatActivity {
 
             enabledSwitch.setChecked(Prefs.isEnabled(this));
             vibrateSwitch.setChecked(Prefs.vibrate(this));
-            alarmVolumeSwitch.setChecked(Prefs.useAlarmStream(this));
+            alarmVolumeSwitch.setChecked(Prefs.overrideSilent(this));
             hoursSlider.setValues((float) start, (float) end);
 
             statusText.setText(Scheduler.describeNext(this));
@@ -155,12 +161,17 @@ public class MainActivity extends AppCompatActivity {
             boolean notificationsBad = !notificationsAllowed();
             boolean exactBad = !Scheduler.canScheduleExact(this);
             boolean batteryBad = !ignoringBatteryOptimizations();
+            boolean dndBad = !Notifier.hasDndAccess(this);
 
             rowNotifications.setVisibility(notificationsBad ? View.VISIBLE : View.GONE);
             rowExact.setVisibility(exactBad ? View.VISIBLE : View.GONE);
             rowBattery.setVisibility(batteryBad ? View.VISIBLE : View.GONE);
+            rowDnd.setVisibility(dndBad ? View.VISIBLE : View.GONE);
             setupOkText.setVisibility(
-                    (notificationsBad || exactBad || batteryBad) ? View.GONE : View.VISIBLE);
+                    (notificationsBad || exactBad || batteryBad || dndBad) ? View.GONE : View.VISIBLE);
+
+            testButton.setText(AlertService.isRunning()
+                    ? R.string.button_test_stop : R.string.button_test);
         } finally {
             binding = false;
         }
@@ -195,7 +206,6 @@ public class MainActivity extends AppCompatActivity {
                 ? null
                 : data.getParcelableExtra(RingtoneManager.EXTRA_RINGTONE_PICKED_URI);
         Prefs.setSoundUri(this, picked);
-        Notifier.rebuildChannel(this);
         refresh();
         Toast.makeText(this, getString(R.string.toast_sound_set, Notifier.currentSoundLabel(this)),
                 Toast.LENGTH_SHORT).show();
@@ -257,6 +267,23 @@ public class MainActivity extends AppCompatActivity {
         appNotifications.putExtra(Settings.EXTRA_APP_PACKAGE, getPackageName());
 
         safeStart(channel, appNotifications);
+    }
+
+    /** Rings the real alert so the chosen tone, volume and vibration can be judged. */
+    private void toggleTest() {
+        if (AlertService.isRunning()) {
+            AlertService.stopIfRunning();
+            Notifier.cancel(this);
+        } else {
+            AlarmReceiver.startAlert(this);
+        }
+        // The service flips state asynchronously; re-read it shortly after.
+        testButton.postDelayed(this::refresh, 400);
+    }
+
+    private void openDndAccessSettings() {
+        safeStart(new Intent(Settings.ACTION_NOTIFICATION_POLICY_ACCESS_SETTINGS),
+                appDetailsIntent());
     }
 
     private Intent appDetailsIntent() {

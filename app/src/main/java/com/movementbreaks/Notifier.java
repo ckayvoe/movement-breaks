@@ -6,26 +6,25 @@ import android.app.NotificationManager;
 import android.app.PendingIntent;
 import android.content.Context;
 import android.content.Intent;
-import android.media.AudioAttributes;
 import android.media.RingtoneManager;
 import android.net.Uri;
 
 import java.util.List;
 
-/** Owns the notification channel and posts the movement-break nudge. */
+/**
+ * Owns the notification channel and builds the nudge notification.
+ *
+ * The channel is deliberately silent and non-vibrating: AlertService plays the
+ * ringtone on the alarm stream and drives the vibrator itself, so letting the
+ * channel also alert would double up. The one channel property that still
+ * matters here is Do Not Disturb bypass, and that is immutable once a channel
+ * exists, so granting policy access rebuilds the channel under a new id.
+ */
 final class Notifier {
 
-    /**
-     * Channel ids are versioned. Sound and vibration are immutable once a channel
-     * exists, so changing them means deleting the old channel and creating a new
-     * one under a new id - see Prefs.channelGeneration.
-     */
     private static final String CHANNEL_PREFIX = "movement_breaks_v";
 
     static final int NOTIFICATION_ID = 1;
-
-    /** Buzz - pause - buzz, so it is distinguishable from an ordinary message. */
-    private static final long[] VIBRATION_PATTERN = {0, 400, 200, 400};
 
     private Notifier() {
     }
@@ -34,22 +33,29 @@ final class Notifier {
         return CHANNEL_PREFIX + Prefs.channelGeneration(context);
     }
 
-    /** Creates the current channel if it is not there yet. Cheap to call often. */
+    /** True when the user has granted Do Not Disturb policy access. */
+    static boolean hasDndAccess(Context context) {
+        NotificationManager manager = context.getSystemService(NotificationManager.class);
+        return manager != null && manager.isNotificationPolicyAccessGranted();
+    }
+
+    /**
+     * Creates the channel if missing, and rebuilds it if the Do Not Disturb
+     * bypass it was created with no longer matches what we can now ask for.
+     */
     static void ensureChannel(Context context) {
         NotificationManager manager = context.getSystemService(NotificationManager.class);
         if (manager == null) {
             return;
         }
-        String id = channelId(context);
-        if (manager.getNotificationChannel(id) == null) {
-            createChannel(context, manager, id);
+        NotificationChannel existing = manager.getNotificationChannel(channelId(context));
+        if (existing == null) {
+            createChannel(context, manager, channelId(context));
+        } else if (existing.canBypassDnd() != hasDndAccess(context)) {
+            rebuildChannel(context);
         }
     }
 
-    /**
-     * Applies a changed sound / vibration / volume setting by discarding every
-     * channel this app owns and creating a fresh one.
-     */
     static void rebuildChannel(Context context) {
         NotificationManager manager = context.getSystemService(NotificationManager.class);
         if (manager == null) {
@@ -75,26 +81,12 @@ final class Notifier {
         channel.setDescription(context.getString(R.string.channel_description));
         channel.setShowBadge(true);
 
-        Uri sound = Prefs.soundUri(context);
-        if (sound == null) {
-            // Explicitly silent.
-            channel.setSound(null, null);
-        } else {
-            int usage = Prefs.useAlarmStream(context)
-                    ? AudioAttributes.USAGE_ALARM
-                    : AudioAttributes.USAGE_NOTIFICATION;
-            AudioAttributes attributes = new AudioAttributes.Builder()
-                    .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
-                    .setUsage(usage)
-                    .build();
-            channel.setSound(sound, attributes);
-        }
+        // AlertService owns sound and vibration.
+        channel.setSound(null, null);
+        channel.enableVibration(false);
 
-        boolean vibrate = Prefs.vibrate(context);
-        channel.enableVibration(vibrate);
-        if (vibrate) {
-            channel.setVibrationPattern(VIBRATION_PATTERN);
-        }
+        // Ignored by the system unless policy access has been granted.
+        channel.setBypassDnd(hasDndAccess(context));
 
         manager.createNotificationChannel(channel);
     }
@@ -117,19 +109,13 @@ final class Notifier {
                 }
             }
         } catch (Exception ignored) {
-            // A picked file may have become unreadable; fall through to the default label.
+            // A picked file may have become unreadable.
         }
         return context.getString(R.string.sound_unknown);
     }
 
-    static void showBreak(Context context) {
+    static Notification buildBreak(Context context, String move) {
         ensureChannel(context);
-        NotificationManager manager = context.getSystemService(NotificationManager.class);
-        if (manager == null) {
-            return;
-        }
-
-        String move = Moves.random();
 
         Intent openApp = new Intent(context, MainActivity.class);
         openApp.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP);
@@ -149,22 +135,29 @@ final class Notifier {
                 context, Scheduler.REQUEST_DISMISS_ACTION, done,
                 PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
 
-        Notification notification = new Notification.Builder(context, channelId(context))
+        return new Notification.Builder(context, channelId(context))
                 .setSmallIcon(R.drawable.ic_notification)
                 .setContentTitle(context.getString(R.string.notification_title))
                 .setContentText(move)
                 .setStyle(new Notification.BigTextStyle().bigText(move))
                 .setContentIntent(openPending)
+                .setDeleteIntent(donePending)
                 .setAutoCancel(true)
-                .setCategory(Notification.CATEGORY_REMINDER)
+                .setCategory(Notification.CATEGORY_ALARM)
                 .setOnlyAlertOnce(false)
                 .addAction(new Notification.Action.Builder(
                         null, context.getString(R.string.action_done), donePending).build())
                 .addAction(new Notification.Action.Builder(
                         null, context.getString(R.string.action_snooze), snoozePending).build())
                 .build();
+    }
 
-        manager.notify(NOTIFICATION_ID, notification);
+    /** Fallback when the alert service cannot be started. */
+    static void postBreakDirect(Context context) {
+        NotificationManager manager = context.getSystemService(NotificationManager.class);
+        if (manager != null) {
+            manager.notify(NOTIFICATION_ID, buildBreak(context, Moves.random()));
+        }
     }
 
     static void cancel(Context context) {

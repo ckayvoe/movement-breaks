@@ -27,8 +27,9 @@
     <string name="label_ringtone">Ringtone</string>
     <string name="label_vibrate">Vibrate</string>
     <string name="label_vibrate_hint">Buzz, pause, buzz</string>
-    <string name="label_alarm_volume">Use alarm volume</string>
-    <string name="label_alarm_volume_hint">Follows the alarm slider, so it stays audible when the ringer is low</string>
+    <string name="label_alarm_volume">Override silent &amp; Do Not Disturb</string>
+    <string name="label_alarm_volume_hint">Rings on the alarm stream, so Silent and Vibrate modes cannot mute it</string>
+    <string name="label_duration_hint">Rings and vibrates for one minute, or until you tap Done or Snooze</string>
     <string name="sound_silent">Silent</string>
     <string name="sound_unknown">Unavailable — tap to choose again</string>
     <string name="sound_picker_title">Choose a sound for your nudge</string>
@@ -39,12 +40,15 @@
     <string name="check_notifications_bad">Notifications are blocked</string>
     <string name="check_exact_bad">Exact alarms not permitted</string>
     <string name="check_battery_bad">Battery optimisation is on</string>
+    <string name="check_dnd_bad">Do Not Disturb access not granted</string>
     <string name="check_fix">Fix</string>
     <string name="setup_samsung">On Samsung, also check Settings → Battery → Background usage limits and keep this app out of “Sleeping apps”. One UI stops alarms for apps it thinks are unused.</string>
     <string name="button_channel_settings">System notification settings</string>
-    <string name="warn_channel_override">Changing sound or vibration rebuilds the notification channel, resetting anything you customised in system settings.</string>
+    <string name="warn_channel_override">Granting Do Not Disturb access rebuilds the notification channel, which resets anything you customised for this app in system settings.</string>
+    <string name="setup_dnd">Without Do Not Disturb access the sound still rings on the alarm stream, but the notification itself stays hidden while DND is on. If you have switched alarms off inside your DND schedule, Android mutes this too — that is a system setting no app can override.</string>
 
     <string name="button_test">Ring a test nudge</string>
+    <string name="button_test_stop">Stop the test</string>
     <string name="footer">An Elvinsoft Technologies app · nothing leaves your phone</string>
 
     <string name="toast_battery_already">Already allowed to run in the background.</string>

@@ -21,28 +21,45 @@ public class AlarmReceiver extends BroadcastReceiver {
 
         switch (action) {
             case ACTION_SNOOZE:
+                AlertService.stopIfRunning();
                 Notifier.cancel(context);
                 Scheduler.scheduleSnooze(context);
                 break;
 
             case ACTION_DISMISS:
+                AlertService.stopIfRunning();
                 Notifier.cancel(context);
                 break;
 
             case ACTION_FIRE_SNOOZED:
                 // The regular hourly alarm is still pending separately, so do not re-arm here.
                 if (Prefs.isEnabled(context)) {
-                    Notifier.showBreak(context);
+                    startAlert(context);
                 }
                 break;
 
             case ACTION_FIRE:
             default:
                 if (Prefs.isEnabled(context)) {
-                    Notifier.showBreak(context);
+                    startAlert(context);
                 }
                 Scheduler.schedule(context);
                 break;
+        }
+    }
+
+    /**
+     * An exact alarm that has just fired exempts the app from the background
+     * foreground-service start restriction. If that ever fails, fall back to a
+     * plain notification so the nudge is not lost entirely.
+     */
+    static void startAlert(Context context) {
+        Intent service = new Intent(context, AlertService.class);
+        service.setAction(AlertService.ACTION_ALERT);
+        try {
+            context.startForegroundService(service);
+        } catch (Exception e) {
+            Notifier.postBreakDirect(context);
         }
     }
 }

@@ -14,7 +14,8 @@ final class Prefs {
     private static final String K_END = "end_hour";
     private static final String K_SOUND = "sound_uri";
     private static final String K_VIBRATE = "vibrate";
-    private static final String K_ALARM_STREAM = "alarm_stream";
+    // Key kept from the old "use alarm volume" switch so a value already set survives.
+    private static final String K_OVERRIDE = "alarm_stream";
     private static final String K_CHANNEL_GEN = "channel_generation";
 
     static final int DEFAULT_START = 8;
@@ -84,12 +85,13 @@ final class Prefs {
         get(c).edit().putBoolean(K_VIBRATE, vibrate).apply();
     }
 
-    static boolean useAlarmStream(Context c) {
-        return get(c).getBoolean(K_ALARM_STREAM, false);
+    /** Ring on the alarm stream so Silent and Vibrate modes do not mute the nudge. */
+    static boolean overrideSilent(Context c) {
+        return get(c).getBoolean(K_OVERRIDE, true);
     }
 
-    static void setUseAlarmStream(Context c, boolean useAlarm) {
-        get(c).edit().putBoolean(K_ALARM_STREAM, useAlarm).apply();
+    static void setOverrideSilent(Context c, boolean override) {
+        get(c).edit().putBoolean(K_OVERRIDE, override).apply();
     }
 
     // ---- channel generation --------------------------------------------
