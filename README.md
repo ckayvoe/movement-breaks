@@ -40,18 +40,22 @@ cannot later be upgraded in place by a release-signed one.
 
 ### 3. Push
 
-    git remote add origin https://github.com/<your-username>/movement-breaks.git
-    git branch -M main
-    git push -u origin main
+    git push origin main
 
 Watch the **Actions** tab. The build takes about three minutes.
 
 ### 4. Install on the A25
 
-1. On the phone, open `https://github.com/<your-username>/movement-breaks/releases/tag/latest`
-2. Tap the `.apk` file to download it.
-3. Open it. Android will ask to allow installing unknown apps from your browser -
+Permanent download link - always the newest build, no login needed:
+
+    https://github.com/ckayvoe/movement-breaks/releases/latest/download/MovementBreaks.apk
+
+1. Open that link in the phone browser; the APK downloads.
+2. Open it. Android will ask to allow installing unknown apps from your browser -
    allow it, then confirm the install.
+
+The release page is at
+<https://github.com/ckayvoe/movement-breaks/releases/tag/latest>.
 
 ## Make the reminders actually stick on a Samsung
 

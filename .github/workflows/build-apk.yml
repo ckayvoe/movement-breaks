@@ -71,7 +71,7 @@ jobs:
             ls -R app/build/outputs || true
             exit 1
           fi
-          OUT="MovementBreaks-v1.0-${GITHUB_RUN_NUMBER}.apk"
+          OUT="MovementBreaks.apk"
           cp "$SRC" "$OUT"
           echo "name=$OUT" >> "$GITHUB_OUTPUT"
           echo "Built $OUT ($(du -h "$OUT" | cut -f1))"
@@ -91,7 +91,6 @@ jobs:
           gh release delete latest --yes --cleanup-tag 2>/dev/null || true
           gh release create latest \
             --title "Movement Breaks - latest build" \
-            --notes "Hourly stand-up-and-move reminder. Download the .apk below on your phone and open it to install." \
-            --prerelease \
+            --notes "Hourly stand-up-and-move reminder for Android. Open MovementBreaks.apk below on your phone to install. Permanent link: https://github.com/ckayvoe/movement-breaks/releases/latest/download/MovementBreaks.apk" \
             "${{ steps.apk.outputs.name }}"
           echo "Direct download page: ${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/releases/tag/latest"
