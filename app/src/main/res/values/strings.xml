@@ -16,9 +16,20 @@
     <string name="label_start">First nudge</string>
     <string name="label_end">Last nudge</string>
 
-    <string name="button_test">Show a test nudge now</string>
+    <string name="section_sound">Sound &amp; vibration</string>
+    <string name="label_vibrate">Vibrate</string>
+    <string name="label_alarm_volume">Use alarm volume</string>
+    <string name="label_alarm_volume_hint">Rings on the alarm stream instead of the notification stream, so it is still audible when the ringer is down.</string>
+    <string name="sound_current">Sound: %1$s</string>
+    <string name="sound_silent">Silent</string>
+    <string name="sound_unknown">Unavailable (tap to choose again)</string>
+    <string name="sound_picker_title">Choose a sound for your nudge</string>
+
+    <string name="button_sound">Choose ringtone</string>
+    <string name="button_test">Ring a test nudge now</string>
     <string name="button_battery">Allow in background (battery)</string>
     <string name="button_exact">Alarm &amp; reminder permission</string>
+    <string name="button_channel_settings">System notification settings</string>
 
     <string name="status_off">Reminders are off.</string>
     <string name="status_next">Next nudge: %1$s</string>
@@ -26,9 +37,13 @@
     <string name="warn_notifications">Notifications are blocked. Without them you will get nothing — tap the alarm button below and allow notifications.</string>
     <string name="warn_exact">Exact alarms are not permitted, so nudges may drift by several minutes. Tap “Alarm &amp; reminder permission” to fix.</string>
     <string name="warn_battery">Battery optimisation is still on for this app. Android may delay or skip nudges. Tap “Allow in background”.</string>
+    <string name="warn_alarm_volume">Alarm volume is on: the nudge follows your alarm slider, not the notification slider, and will be loud. Turn it off if that is too much.</string>
+    <string name="warn_channel_override">Changing the sound or vibration here rebuilds the notification channel, which resets anything you customised for this app under System notification settings.</string>
     <string name="warn_samsung">On Samsung, also open Settings → Battery → Background usage limits and make sure Movement Breaks is NOT in “Sleeping apps” or “Deep sleeping apps”. One UI stops alarms for apps it decides are unused.</string>
 
     <string name="toast_window_fixed">Last nudge cannot be before the first.</string>
     <string name="toast_battery_already">Already allowed to run in the background.</string>
     <string name="toast_no_settings">Could not open that settings screen on this phone.</string>
+    <string name="toast_no_picker">No ringtone picker found on this phone.</string>
+    <string name="toast_sound_set">Sound set to %1$s</string>
 </resources>

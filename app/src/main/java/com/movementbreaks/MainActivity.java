@@ -2,9 +2,9 @@ package com.movementbreaks;
 
 import android.Manifest;
 import android.app.Activity;
-import android.content.Context;
 import android.content.Intent;
 import android.content.pm.PackageManager;
+import android.media.RingtoneManager;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
@@ -21,11 +21,15 @@ import android.widget.Toast;
 public class MainActivity extends Activity {
 
     private static final int REQ_NOTIFICATIONS = 42;
+    private static final int REQ_RINGTONE = 77;
 
     private Switch enabledSwitch;
+    private Switch vibrateSwitch;
+    private Switch alarmVolumeSwitch;
     private NumberPicker startPicker;
     private NumberPicker endPicker;
     private TextView statusText;
+    private TextView soundText;
     private TextView warningText;
 
     @Override
@@ -36,9 +40,12 @@ public class MainActivity extends Activity {
         Notifier.ensureChannel(this);
 
         enabledSwitch = findViewById(R.id.switch_enabled);
+        vibrateSwitch = findViewById(R.id.switch_vibrate);
+        alarmVolumeSwitch = findViewById(R.id.switch_alarm_volume);
         startPicker = findViewById(R.id.picker_start);
         endPicker = findViewById(R.id.picker_end);
         statusText = findViewById(R.id.text_status);
+        soundText = findViewById(R.id.text_sound);
         warningText = findViewById(R.id.text_warning);
 
         startPicker.setMinValue(0);
@@ -48,16 +55,38 @@ public class MainActivity extends Activity {
         NumberPicker.Formatter twoDigits = value -> String.format("%02d:00", value);
         startPicker.setFormatter(twoDigits);
         endPicker.setFormatter(twoDigits);
-
         startPicker.setValue(Prefs.startHour(this));
         endPicker.setValue(Prefs.endHour(this));
+
         enabledSwitch.setChecked(Prefs.isEnabled(this));
+        vibrateSwitch.setChecked(Prefs.vibrate(this));
+        alarmVolumeSwitch.setChecked(Prefs.useAlarmStream(this));
 
         enabledSwitch.setOnCheckedChangeListener(new CompoundButton.OnCheckedChangeListener() {
             @Override
             public void onCheckedChanged(CompoundButton buttonView, boolean isChecked) {
                 Prefs.setEnabled(MainActivity.this, isChecked);
                 Scheduler.schedule(MainActivity.this);
+                refresh();
+            }
+        });
+
+        // Sound and vibration are baked into the channel at creation time, so any
+        // change here has to rebuild it or the phone keeps the old alert.
+        vibrateSwitch.setOnCheckedChangeListener(new CompoundButton.OnCheckedChangeListener() {
+            @Override
+            public void onCheckedChanged(CompoundButton buttonView, boolean isChecked) {
+                Prefs.setVibrate(MainActivity.this, isChecked);
+                Notifier.rebuildChannel(MainActivity.this);
+                refresh();
+            }
+        });
+
+        alarmVolumeSwitch.setOnCheckedChangeListener(new CompoundButton.OnCheckedChangeListener() {
+            @Override
+            public void onCheckedChanged(CompoundButton buttonView, boolean isChecked) {
+                Prefs.setUseAlarmStream(MainActivity.this, isChecked);
+                Notifier.rebuildChannel(MainActivity.this);
                 refresh();
             }
         });
@@ -77,27 +106,38 @@ public class MainActivity extends Activity {
         startPicker.setOnValueChangedListener(windowChanged);
         endPicker.setOnValueChangedListener(windowChanged);
 
-        Button testButton = findViewById(R.id.button_test);
-        testButton.setOnClickListener(new View.OnClickListener() {
+        findViewById(R.id.button_sound).setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                pickRingtone();
+            }
+        });
+
+        findViewById(R.id.button_test).setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View v) {
                 Notifier.showBreak(MainActivity.this);
             }
         });
 
-        Button batteryButton = findViewById(R.id.button_battery);
-        batteryButton.setOnClickListener(new View.OnClickListener() {
+        findViewById(R.id.button_battery).setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View v) {
                 requestIgnoreBatteryOptimizations();
             }
         });
 
-        Button exactButton = findViewById(R.id.button_exact);
-        exactButton.setOnClickListener(new View.OnClickListener() {
+        findViewById(R.id.button_exact).setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View v) {
                 openExactAlarmSettings();
+            }
+        });
+
+        findViewById(R.id.button_channel_settings).setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                openChannelSettings();
             }
         });
 
@@ -111,8 +151,48 @@ public class MainActivity extends Activity {
         refresh();
     }
 
+    // ---- sound ----------------------------------------------------------
+
+    private void pickRingtone() {
+        Intent intent = new Intent(RingtoneManager.ACTION_RINGTONE_PICKER);
+        // TYPE_ALL offers ringtones, notification tones and alarm tones together.
+        intent.putExtra(RingtoneManager.EXTRA_RINGTONE_TYPE, RingtoneManager.TYPE_ALL);
+        intent.putExtra(RingtoneManager.EXTRA_RINGTONE_TITLE, getString(R.string.sound_picker_title));
+        intent.putExtra(RingtoneManager.EXTRA_RINGTONE_SHOW_DEFAULT, true);
+        intent.putExtra(RingtoneManager.EXTRA_RINGTONE_DEFAULT_URI,
+                RingtoneManager.getDefaultUri(RingtoneManager.TYPE_NOTIFICATION));
+        intent.putExtra(RingtoneManager.EXTRA_RINGTONE_SHOW_SILENT, true);
+        intent.putExtra(RingtoneManager.EXTRA_RINGTONE_EXISTING_URI,
+                Prefs.isSilent(this) ? null : Prefs.soundUri(this));
+        try {
+            startActivityForResult(intent, REQ_RINGTONE);
+        } catch (Exception e) {
+            Toast.makeText(this, R.string.toast_no_picker, Toast.LENGTH_LONG).show();
+        }
+    }
+
+    @Override
+    protected void onActivityResult(int requestCode, int resultCode, Intent data) {
+        super.onActivityResult(requestCode, resultCode, data);
+        if (requestCode != REQ_RINGTONE || resultCode != RESULT_OK) {
+            return;
+        }
+        // Null picked-uri means the user chose "Silent".
+        Uri picked = data == null
+                ? null
+                : data.getParcelableExtra(RingtoneManager.EXTRA_RINGTONE_PICKED_URI);
+        Prefs.setSoundUri(this, picked);
+        Notifier.rebuildChannel(this);
+        refresh();
+        Toast.makeText(this, getString(R.string.toast_sound_set, Notifier.currentSoundLabel(this)),
+                Toast.LENGTH_SHORT).show();
+    }
+
+    // ---- status ---------------------------------------------------------
+
     private void refresh() {
         statusText.setText(Scheduler.describeNext(this));
+        soundText.setText(getString(R.string.sound_current, Notifier.currentSoundLabel(this)));
 
         StringBuilder warnings = new StringBuilder();
         if (!notificationsAllowed()) {
@@ -124,8 +204,11 @@ public class MainActivity extends Activity {
         if (!ignoringBatteryOptimizations()) {
             warnings.append(getString(R.string.warn_battery)).append("\n\n");
         }
+        if (Prefs.useAlarmStream(this)) {
+            warnings.append(getString(R.string.warn_alarm_volume)).append("\n\n");
+        }
+        warnings.append(getString(R.string.warn_channel_override)).append("\n\n");
         warnings.append(getString(R.string.warn_samsung));
-
         warningText.setText(warnings.toString().trim());
     }
 
@@ -148,6 +231,8 @@ public class MainActivity extends Activity {
         super.onRequestPermissionsResult(requestCode, permissions, grantResults);
         refresh();
     }
+
+    // ---- settings shortcuts ---------------------------------------------
 
     private boolean ignoringBatteryOptimizations() {
         PowerManager pm = getSystemService(PowerManager.class);
@@ -172,6 +257,17 @@ public class MainActivity extends Activity {
         } else {
             safeStart(appDetailsIntent(), null);
         }
+    }
+
+    private void openChannelSettings() {
+        Intent channel = new Intent(Settings.ACTION_CHANNEL_NOTIFICATION_SETTINGS);
+        channel.putExtra(Settings.EXTRA_APP_PACKAGE, getPackageName());
+        channel.putExtra(Settings.EXTRA_CHANNEL_ID, Notifier.channelId(this));
+
+        Intent appNotifications = new Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS);
+        appNotifications.putExtra(Settings.EXTRA_APP_PACKAGE, getPackageName());
+
+        safeStart(channel, appNotifications);
     }
 
     private Intent appDetailsIntent() {
