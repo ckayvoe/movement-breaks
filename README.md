@@ -1,0 +1,87 @@
+# Movement Breaks
+
+A tiny Android app that taps you on the shoulder every hour, inside a window you
+choose, and tells you to stand up and move. Built for a Samsung Galaxy A25.
+
+- One exact alarm pending at a time; each firing arms the next hour.
+- Re-arms itself after reboot, app update, clock change and app launch, so a
+  missed window heals on its own.
+- 15 rotating movement prompts so it does not fade into background noise.
+- Notification actions: **Done** and **Snooze 10 min**.
+- No third-party libraries, no network code, no background service. Nothing
+  leaves the phone.
+
+## Build it
+
+The project builds in GitHub Actions. Every push to `main` produces a signed APK
+and attaches it to a release tagged `latest`, so you can download it straight
+onto the phone's browser.
+
+### 1. Create an empty repository
+
+On github.com create a new repository named `movement-breaks`. Do **not** add a
+README, .gitignore or licence - it must be empty.
+
+### 2. Add the four signing secrets
+
+In the new repo go to **Settings -> Secrets and variables -> Actions -> New
+repository secret** and add these four. The values are in `keystore.properties`
+and `keystore-base64.txt` in this folder (both are gitignored and stay on your PC):
+
+| Secret name         | Value comes from                                    |
+|---------------------|-----------------------------------------------------|
+| `KEYSTORE_BASE64`   | the entire contents of `keystore-base64.txt`        |
+| `KEYSTORE_PASSWORD` | `storePassword` in `keystore.properties`            |
+| `KEY_ALIAS`         | `keyAlias` in `keystore.properties` (`movementbreaks`) |
+| `KEY_PASSWORD`      | `keyPassword` in `keystore.properties` (same as store password) |
+
+If you skip these the build still succeeds, but the APK is debug-signed and
+cannot later be upgraded in place by a release-signed one.
+
+### 3. Push
+
+    git remote add origin https://github.com/<your-username>/movement-breaks.git
+    git branch -M main
+    git push -u origin main
+
+Watch the **Actions** tab. The build takes about three minutes.
+
+### 4. Install on the A25
+
+1. On the phone, open `https://github.com/<your-username>/movement-breaks/releases/tag/latest`
+2. Tap the `.apk` file to download it.
+3. Open it. Android will ask to allow installing unknown apps from your browser -
+   allow it, then confirm the install.
+
+## Make the reminders actually stick on a Samsung
+
+One UI is aggressive about putting apps to sleep, and a sleeping app's alarms do
+not fire. After installing, open the app and:
+
+1. Allow notifications when prompted.
+2. Tap **Allow in background (battery)** and choose *Allow*.
+3. Tap **Alarm & reminder permission** and make sure alarms are permitted.
+4. Then, outside the app: **Settings -> Battery -> Background usage limits** and
+   confirm *Movement Breaks* is **not** listed under *Sleeping apps* or
+   *Deep sleeping apps*. Add it to *Never sleeping apps* if that list exists.
+
+The app's own screen shows a warning for each of these that is still outstanding,
+and tells you the exact time of the next nudge.
+
+## Keystore
+
+`movement-breaks-release.p12` is a self-signed 4096-bit RSA key valid until 2051.
+Keep it. If you lose it you can still build and install, but only after
+uninstalling the existing app, because Android refuses an update signed by a
+different key.
+
+## Layout
+
+    app/src/main/java/com/movementbreaks/
+      MainActivity.java   settings UI, permission prompts, status
+      Scheduler.java      next-hour maths and all AlarmManager calls
+      AlarmReceiver.java  fires the nudge, arms the next one, snooze/dismiss
+      BootReceiver.java   re-arms after reboot / update / clock change
+      Notifier.java       notification channel and the notification itself
+      Moves.java          the pool of movement prompts
+      Prefs.java          SharedPreferences wrapper

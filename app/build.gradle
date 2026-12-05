@@ -1,0 +1,57 @@
+plugins {
+    id 'com.android.application'
+}
+
+// Signing comes from one of two places:
+//  1. CI  - the KEYSTORE_FILE env var, written by the workflow from a repo secret.
+//  2. Local - keystore.properties next to this project (gitignored).
+// If neither is present the release build falls back to debug signing so the
+// build never fails outright; it just will not be upgradeable over the top.
+def keystorePropsFile = rootProject.file("keystore.properties")
+def ciKeystorePath = System.getenv("KEYSTORE_FILE")
+def hasReleaseKeystore = (ciKeystorePath != null && !ciKeystorePath.isEmpty()) || keystorePropsFile.exists()
+
+android {
+    namespace 'com.movementbreaks'
+    compileSdk 34
+
+    defaultConfig {
+        applicationId "com.movementbreaks"
+        minSdk 26
+        targetSdk 34
+        versionCode 1
+        versionName "1.0"
+    }
+
+    signingConfigs {
+        release {
+            if (ciKeystorePath != null && !ciKeystorePath.isEmpty()) {
+                storeFile file(ciKeystorePath)
+                storePassword System.getenv("KEYSTORE_PASSWORD")
+                keyAlias System.getenv("KEY_ALIAS")
+                keyPassword System.getenv("KEY_PASSWORD")
+                storeType "PKCS12"
+            } else if (keystorePropsFile.exists()) {
+                def props = new Properties()
+                keystorePropsFile.withInputStream { props.load(it) }
+                storeFile rootProject.file(props.getProperty('storeFile'))
+                storePassword props.getProperty('storePassword')
+                keyAlias props.getProperty('keyAlias')
+                keyPassword props.getProperty('keyPassword')
+                storeType "PKCS12"
+            }
+        }
+    }
+
+    buildTypes {
+        release {
+            minifyEnabled false
+            signingConfig hasReleaseKeystore ? signingConfigs.release : signingConfigs.debug
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+}

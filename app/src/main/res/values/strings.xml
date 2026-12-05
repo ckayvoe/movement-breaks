@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Movement Breaks</string>
+
+    <string name="channel_name">Hourly movement breaks</string>
+    <string name="channel_description">Reminds you to stand up and move every hour.</string>
+
+    <string name="notification_title">Stand up and move</string>
+    <string name="action_done">Done</string>
+    <string name="action_snooze">Snooze 10 min</string>
+
+    <string name="heading">Stand up every hour</string>
+    <string name="subheading">A nudge on the hour, inside the window you choose. Nothing runs in the background and nothing leaves your phone.</string>
+
+    <string name="label_enabled">Reminders on</string>
+    <string name="label_start">First nudge</string>
+    <string name="label_end">Last nudge</string>
+
+    <string name="button_test">Show a test nudge now</string>
+    <string name="button_battery">Allow in background (battery)</string>
+    <string name="button_exact">Alarm &amp; reminder permission</string>
+
+    <string name="status_off">Reminders are off.</string>
+    <string name="status_next">Next nudge: %1$s</string>
+
+    <string name="warn_notifications">Notifications are blocked. Without them you will get nothing — tap the alarm button below and allow notifications.</string>
+    <string name="warn_exact">Exact alarms are not permitted, so nudges may drift by several minutes. Tap “Alarm &amp; reminder permission” to fix.</string>
+    <string name="warn_battery">Battery optimisation is still on for this app. Android may delay or skip nudges. Tap “Allow in background”.</string>
+    <string name="warn_samsung">On Samsung, also open Settings → Battery → Background usage limits and make sure Movement Breaks is NOT in “Sleeping apps” or “Deep sleeping apps”. One UI stops alarms for apps it decides are unused.</string>
+
+    <string name="toast_window_fixed">Last nudge cannot be before the first.</string>
+    <string name="toast_battery_already">Already allowed to run in the background.</string>
+    <string name="toast_no_settings">Could not open that settings screen on this phone.</string>
+</resources>

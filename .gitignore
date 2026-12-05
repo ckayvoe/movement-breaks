@@ -1,0 +1,18 @@
+# Signing material - must never be committed
+keystore.properties
+keystore-base64.txt
+*.p12
+*.jks
+*.keystore
+
+# Build output
+build/
+app/build/
+.gradle/
+local.properties
+.keygen/
+
+# IDE
+.idea/
+*.iml
+.DS_Store
