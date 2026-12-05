@@ -1,4 +1,16 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <color name="ic_launcher_background">#1E6F5C</color>
+    <!-- Elvinsoft Technologies brand, sampled from the logo. -->
+    <color name="brand_navy">#14306B</color>
+    <color name="brand_navy_dark">#0E2250</color>
+    <color name="brand_green">#15A82A</color>
+    <color name="brand_green_light">#35C13F</color>
+
+    <color name="brand_on_primary">#FFFFFF</color>
+    <color name="brand_primary_container">#DCE4F7</color>
+    <color name="brand_on_primary_container">#071436</color>
+    <color name="brand_secondary_container">#D7F3DA</color>
+    <color name="brand_on_secondary_container">#06240B</color>
+
+    <color name="ic_launcher_background">#FFFFFF</color>
 </resources>

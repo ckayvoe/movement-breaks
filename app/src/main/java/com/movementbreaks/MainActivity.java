@@ -1,7 +1,6 @@
 package com.movementbreaks;
 
 import android.Manifest;
-import android.app.Activity;
 import android.content.Intent;
 import android.content.pm.PackageManager;
 import android.media.RingtoneManager;
@@ -11,30 +10,45 @@ import android.os.Bundle;
 import android.os.PowerManager;
 import android.provider.Settings;
 import android.view.View;
-import android.widget.Button;
-import android.widget.CompoundButton;
-import android.widget.NumberPicker;
-import android.widget.Switch;
 import android.widget.TextView;
 import android.widget.Toast;
 
-public class MainActivity extends Activity {
+import androidx.appcompat.app.AppCompatActivity;
+
+import com.google.android.material.button.MaterialButton;
+import com.google.android.material.color.DynamicColors;
+import com.google.android.material.materialswitch.MaterialSwitch;
+import com.google.android.material.slider.RangeSlider;
+
+import java.util.List;
+import java.util.Locale;
+
+public class MainActivity extends AppCompatActivity {
 
     private static final int REQ_NOTIFICATIONS = 42;
     private static final int REQ_RINGTONE = 77;
 
-    private Switch enabledSwitch;
-    private Switch vibrateSwitch;
-    private Switch alarmVolumeSwitch;
-    private NumberPicker startPicker;
-    private NumberPicker endPicker;
+    private MaterialSwitch enabledSwitch;
+    private MaterialSwitch vibrateSwitch;
+    private MaterialSwitch alarmVolumeSwitch;
+    private RangeSlider hoursSlider;
     private TextView statusText;
+    private TextView windowText;
+    private TextView windowCountText;
     private TextView soundText;
-    private TextView warningText;
+    private TextView setupOkText;
+    private View rowNotifications;
+    private View rowExact;
+    private View rowBattery;
+
+    /** Set while code updates a control, so listeners do not treat it as user input. */
+    private boolean binding;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+        // Material You: adopts the phone's wallpaper palette where supported.
+        DynamicColors.applyToActivityIfAvailable(this);
         setContentView(R.layout.activity_main);
 
         Notifier.ensureChannel(this);
@@ -42,104 +56,71 @@ public class MainActivity extends Activity {
         enabledSwitch = findViewById(R.id.switch_enabled);
         vibrateSwitch = findViewById(R.id.switch_vibrate);
         alarmVolumeSwitch = findViewById(R.id.switch_alarm_volume);
-        startPicker = findViewById(R.id.picker_start);
-        endPicker = findViewById(R.id.picker_end);
+        hoursSlider = findViewById(R.id.slider_hours);
         statusText = findViewById(R.id.text_status);
+        windowText = findViewById(R.id.text_window);
+        windowCountText = findViewById(R.id.text_window_count);
         soundText = findViewById(R.id.text_sound);
-        warningText = findViewById(R.id.text_warning);
+        setupOkText = findViewById(R.id.text_setup_ok);
+        rowNotifications = findViewById(R.id.row_notifications);
+        rowExact = findViewById(R.id.row_exact);
+        rowBattery = findViewById(R.id.row_battery);
 
-        startPicker.setMinValue(0);
-        startPicker.setMaxValue(23);
-        endPicker.setMinValue(0);
-        endPicker.setMaxValue(23);
-        NumberPicker.Formatter twoDigits = value -> String.format("%02d:00", value);
-        startPicker.setFormatter(twoDigits);
-        endPicker.setFormatter(twoDigits);
-        startPicker.setValue(Prefs.startHour(this));
-        endPicker.setValue(Prefs.endHour(this));
-
-        enabledSwitch.setChecked(Prefs.isEnabled(this));
-        vibrateSwitch.setChecked(Prefs.vibrate(this));
-        alarmVolumeSwitch.setChecked(Prefs.useAlarmStream(this));
-
-        enabledSwitch.setOnCheckedChangeListener(new CompoundButton.OnCheckedChangeListener() {
-            @Override
-            public void onCheckedChanged(CompoundButton buttonView, boolean isChecked) {
-                Prefs.setEnabled(MainActivity.this, isChecked);
-                Scheduler.schedule(MainActivity.this);
-                refresh();
+        hoursSlider.setLabelFormatter(value -> hourLabel((int) value));
+        hoursSlider.addOnChangeListener((slider, value, fromUser) -> {
+            if (binding) {
+                return;
             }
-        });
-
-        // Sound and vibration are baked into the channel at creation time, so any
-        // change here has to rebuild it or the phone keeps the old alert.
-        vibrateSwitch.setOnCheckedChangeListener(new CompoundButton.OnCheckedChangeListener() {
-            @Override
-            public void onCheckedChanged(CompoundButton buttonView, boolean isChecked) {
-                Prefs.setVibrate(MainActivity.this, isChecked);
-                Notifier.rebuildChannel(MainActivity.this);
-                refresh();
+            List<Float> values = slider.getValues();
+            if (values.size() < 2) {
+                return;
             }
-        });
-
-        alarmVolumeSwitch.setOnCheckedChangeListener(new CompoundButton.OnCheckedChangeListener() {
-            @Override
-            public void onCheckedChanged(CompoundButton buttonView, boolean isChecked) {
-                Prefs.setUseAlarmStream(MainActivity.this, isChecked);
-                Notifier.rebuildChannel(MainActivity.this);
-                refresh();
-            }
-        });
-
-        NumberPicker.OnValueChangeListener windowChanged = (picker, oldVal, newVal) -> {
-            int start = startPicker.getValue();
-            int end = endPicker.getValue();
-            if (end < start) {
-                end = start;
-                endPicker.setValue(end);
-                Toast.makeText(this, R.string.toast_window_fixed, Toast.LENGTH_SHORT).show();
-            }
+            int start = Math.round(values.get(0));
+            int end = Math.round(values.get(1));
             Prefs.setWindow(this, start, end);
             Scheduler.schedule(this);
             refresh();
-        };
-        startPicker.setOnValueChangedListener(windowChanged);
-        endPicker.setOnValueChangedListener(windowChanged);
-
-        findViewById(R.id.button_sound).setOnClickListener(new View.OnClickListener() {
-            @Override
-            public void onClick(View v) {
-                pickRingtone();
-            }
         });
 
-        findViewById(R.id.button_test).setOnClickListener(new View.OnClickListener() {
-            @Override
-            public void onClick(View v) {
-                Notifier.showBreak(MainActivity.this);
+        enabledSwitch.setOnCheckedChangeListener((button, checked) -> {
+            if (binding) {
+                return;
             }
+            Prefs.setEnabled(this, checked);
+            Scheduler.schedule(this);
+            refresh();
         });
 
-        findViewById(R.id.button_battery).setOnClickListener(new View.OnClickListener() {
-            @Override
-            public void onClick(View v) {
-                requestIgnoreBatteryOptimizations();
+        // Sound and vibration are fixed at channel creation, so each change
+        // rebuilds the channel or the phone keeps playing the old alert.
+        vibrateSwitch.setOnCheckedChangeListener((button, checked) -> {
+            if (binding) {
+                return;
             }
+            Prefs.setVibrate(this, checked);
+            Notifier.rebuildChannel(this);
+            refresh();
         });
 
-        findViewById(R.id.button_exact).setOnClickListener(new View.OnClickListener() {
-            @Override
-            public void onClick(View v) {
-                openExactAlarmSettings();
+        alarmVolumeSwitch.setOnCheckedChangeListener((button, checked) -> {
+            if (binding) {
+                return;
             }
+            Prefs.setUseAlarmStream(this, checked);
+            Notifier.rebuildChannel(this);
+            refresh();
         });
 
-        findViewById(R.id.button_channel_settings).setOnClickListener(new View.OnClickListener() {
-            @Override
-            public void onClick(View v) {
-                openChannelSettings();
-            }
-        });
+        findViewById(R.id.row_ringtone).setOnClickListener(v -> pickRingtone());
+        findViewById(R.id.button_test).setOnClickListener(v -> Notifier.showBreak(this));
+        findViewById(R.id.button_channel_settings).setOnClickListener(v -> openChannelSettings());
+
+        ((MaterialButton) findViewById(R.id.button_fix_notifications))
+                .setOnClickListener(v -> requestNotificationPermissionIfNeeded());
+        ((MaterialButton) findViewById(R.id.button_fix_exact))
+                .setOnClickListener(v -> openExactAlarmSettings());
+        ((MaterialButton) findViewById(R.id.button_fix_battery))
+                .setOnClickListener(v -> requestIgnoreBatteryOptimizations());
 
         requestNotificationPermissionIfNeeded();
         Scheduler.schedule(this);
@@ -151,11 +132,44 @@ public class MainActivity extends Activity {
         refresh();
     }
 
+    private static String hourLabel(int hour) {
+        return String.format(Locale.getDefault(), "%02d:00", hour);
+    }
+
+    private void refresh() {
+        binding = true;
+        try {
+            int start = Prefs.startHour(this);
+            int end = Prefs.endHour(this);
+
+            enabledSwitch.setChecked(Prefs.isEnabled(this));
+            vibrateSwitch.setChecked(Prefs.vibrate(this));
+            alarmVolumeSwitch.setChecked(Prefs.useAlarmStream(this));
+            hoursSlider.setValues((float) start, (float) end);
+
+            statusText.setText(Scheduler.describeNext(this));
+            windowText.setText(getString(R.string.hours_range, hourLabel(start), hourLabel(end)));
+            windowCountText.setText(getString(R.string.hours_count, end - start + 1));
+            soundText.setText(Notifier.currentSoundLabel(this));
+
+            boolean notificationsBad = !notificationsAllowed();
+            boolean exactBad = !Scheduler.canScheduleExact(this);
+            boolean batteryBad = !ignoringBatteryOptimizations();
+
+            rowNotifications.setVisibility(notificationsBad ? View.VISIBLE : View.GONE);
+            rowExact.setVisibility(exactBad ? View.VISIBLE : View.GONE);
+            rowBattery.setVisibility(batteryBad ? View.VISIBLE : View.GONE);
+            setupOkText.setVisibility(
+                    (notificationsBad || exactBad || batteryBad) ? View.GONE : View.VISIBLE);
+        } finally {
+            binding = false;
+        }
+    }
+
     // ---- sound ----------------------------------------------------------
 
     private void pickRingtone() {
         Intent intent = new Intent(RingtoneManager.ACTION_RINGTONE_PICKER);
-        // TYPE_ALL offers ringtones, notification tones and alarm tones together.
         intent.putExtra(RingtoneManager.EXTRA_RINGTONE_TYPE, RingtoneManager.TYPE_ALL);
         intent.putExtra(RingtoneManager.EXTRA_RINGTONE_TITLE, getString(R.string.sound_picker_title));
         intent.putExtra(RingtoneManager.EXTRA_RINGTONE_SHOW_DEFAULT, true);
@@ -177,7 +191,6 @@ public class MainActivity extends Activity {
         if (requestCode != REQ_RINGTONE || resultCode != RESULT_OK) {
             return;
         }
-        // Null picked-uri means the user chose "Silent".
         Uri picked = data == null
                 ? null
                 : data.getParcelableExtra(RingtoneManager.EXTRA_RINGTONE_PICKED_URI);
@@ -188,29 +201,7 @@ public class MainActivity extends Activity {
                 Toast.LENGTH_SHORT).show();
     }
 
-    // ---- status ---------------------------------------------------------
-
-    private void refresh() {
-        statusText.setText(Scheduler.describeNext(this));
-        soundText.setText(getString(R.string.sound_current, Notifier.currentSoundLabel(this)));
-
-        StringBuilder warnings = new StringBuilder();
-        if (!notificationsAllowed()) {
-            warnings.append(getString(R.string.warn_notifications)).append("\n\n");
-        }
-        if (!Scheduler.canScheduleExact(this)) {
-            warnings.append(getString(R.string.warn_exact)).append("\n\n");
-        }
-        if (!ignoringBatteryOptimizations()) {
-            warnings.append(getString(R.string.warn_battery)).append("\n\n");
-        }
-        if (Prefs.useAlarmStream(this)) {
-            warnings.append(getString(R.string.warn_alarm_volume)).append("\n\n");
-        }
-        warnings.append(getString(R.string.warn_channel_override)).append("\n\n");
-        warnings.append(getString(R.string.warn_samsung));
-        warningText.setText(warnings.toString().trim());
-    }
+    // ---- permissions -----------------------------------------------------
 
     private boolean notificationsAllowed() {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) {
@@ -231,8 +222,6 @@ public class MainActivity extends Activity {
         super.onRequestPermissionsResult(requestCode, permissions, grantResults);
         refresh();
     }
-
-    // ---- settings shortcuts ---------------------------------------------
 
     private boolean ignoringBatteryOptimizations() {
         PowerManager pm = getSystemService(PowerManager.class);

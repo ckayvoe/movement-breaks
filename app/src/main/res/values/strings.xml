@@ -1,6 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">Movement Breaks</string>
+    <string name="app_name">Elvinsoft Health Movement Tracker</string>
+    <string name="app_name_short">Health Movement Tracker</string>
+    <string name="brand_logo_description">Elvinsoft Technologies</string>
+    <string name="tagline">Stand up and move, every hour</string>
 
     <string name="channel_name">Hourly movement breaks</string>
     <string name="channel_description">Reminds you to stand up and move every hour.</string>
@@ -9,39 +12,41 @@
     <string name="action_done">Done</string>
     <string name="action_snooze">Snooze 10 min</string>
 
-    <string name="heading">Stand up every hour</string>
-    <string name="subheading">A nudge on the hour, inside the window you choose. Nothing runs in the background and nothing leaves your phone.</string>
+    <!-- Status card -->
+    <string name="label_enabled">Reminders</string>
+    <string name="status_off">Paused — no nudges will arrive</string>
+    <string name="status_next">Next nudge %1$s</string>
 
-    <string name="label_enabled">Reminders on</string>
-    <string name="label_start">First nudge</string>
-    <string name="label_end">Last nudge</string>
+    <!-- Hours card -->
+    <string name="section_hours">Active hours</string>
+    <string name="hours_range">%1$s – %2$s</string>
+    <string name="hours_count">%1$d nudges a day, on the hour</string>
 
+    <!-- Sound card -->
     <string name="section_sound">Sound &amp; vibration</string>
+    <string name="label_ringtone">Ringtone</string>
     <string name="label_vibrate">Vibrate</string>
+    <string name="label_vibrate_hint">Buzz, pause, buzz</string>
     <string name="label_alarm_volume">Use alarm volume</string>
-    <string name="label_alarm_volume_hint">Rings on the alarm stream instead of the notification stream, so it is still audible when the ringer is down.</string>
-    <string name="sound_current">Sound: %1$s</string>
+    <string name="label_alarm_volume_hint">Follows the alarm slider, so it stays audible when the ringer is low</string>
     <string name="sound_silent">Silent</string>
-    <string name="sound_unknown">Unavailable (tap to choose again)</string>
+    <string name="sound_unknown">Unavailable — tap to choose again</string>
     <string name="sound_picker_title">Choose a sound for your nudge</string>
 
-    <string name="button_sound">Choose ringtone</string>
-    <string name="button_test">Ring a test nudge now</string>
-    <string name="button_battery">Allow in background (battery)</string>
-    <string name="button_exact">Alarm &amp; reminder permission</string>
+    <!-- Setup card -->
+    <string name="section_setup">Setup</string>
+    <string name="setup_all_good">Everything is set up. Nudges will arrive on time.</string>
+    <string name="check_notifications_bad">Notifications are blocked</string>
+    <string name="check_exact_bad">Exact alarms not permitted</string>
+    <string name="check_battery_bad">Battery optimisation is on</string>
+    <string name="check_fix">Fix</string>
+    <string name="setup_samsung">On Samsung, also check Settings → Battery → Background usage limits and keep this app out of “Sleeping apps”. One UI stops alarms for apps it thinks are unused.</string>
     <string name="button_channel_settings">System notification settings</string>
+    <string name="warn_channel_override">Changing sound or vibration rebuilds the notification channel, resetting anything you customised in system settings.</string>
 
-    <string name="status_off">Reminders are off.</string>
-    <string name="status_next">Next nudge: %1$s</string>
+    <string name="button_test">Ring a test nudge</string>
+    <string name="footer">An Elvinsoft Technologies app · nothing leaves your phone</string>
 
-    <string name="warn_notifications">Notifications are blocked. Without them you will get nothing — tap the alarm button below and allow notifications.</string>
-    <string name="warn_exact">Exact alarms are not permitted, so nudges may drift by several minutes. Tap “Alarm &amp; reminder permission” to fix.</string>
-    <string name="warn_battery">Battery optimisation is still on for this app. Android may delay or skip nudges. Tap “Allow in background”.</string>
-    <string name="warn_alarm_volume">Alarm volume is on: the nudge follows your alarm slider, not the notification slider, and will be loud. Turn it off if that is too much.</string>
-    <string name="warn_channel_override">Changing the sound or vibration here rebuilds the notification channel, which resets anything you customised for this app under System notification settings.</string>
-    <string name="warn_samsung">On Samsung, also open Settings → Battery → Background usage limits and make sure Movement Breaks is NOT in “Sleeping apps” or “Deep sleeping apps”. One UI stops alarms for apps it decides are unused.</string>
-
-    <string name="toast_window_fixed">Last nudge cannot be before the first.</string>
     <string name="toast_battery_already">Already allowed to run in the background.</string>
     <string name="toast_no_settings">Could not open that settings screen on this phone.</string>
     <string name="toast_no_picker">No ringtone picker found on this phone.</string>
